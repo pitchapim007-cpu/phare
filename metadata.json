@@ -1,0 +1,6 @@
+{
+  "name": "เมืองแพร่ — คู่มือท่องเที่ยว",
+  "description": "แนะนำที่เที่ยว ที่กิน และที่พักในจังหวัดแพร่ พร้อมแผนเที่ยว 1 วันในรูปแบบนิตยสารการเดินทางที่เน้นภาพถ่ายและลำดับชั้นของตัวอักษร",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
