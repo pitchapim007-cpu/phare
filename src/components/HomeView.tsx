@@ -31,8 +31,6 @@ export function HomeView({
     title: string;
     count: number;
     description: string;
-    sampleImage: string;
-    sampleId: string;
   }[] = [
     {
       key: 'attraction',
@@ -40,8 +38,6 @@ export function HomeView({
       title: 'ที่เที่ยว',
       count: PHRAE_PLACES.filter((p) => p.category === 'attraction').length,
       description: 'พระธาตุคู่บ้าน คุ้มไม้สักโบราณ เสาดินทราย และชุมชนย้อมครามหม้อห้อม',
-      sampleImage: indigoFeature.image || '',
-      sampleId: indigoFeature.id,
     },
     {
       key: 'food',
@@ -49,8 +45,6 @@ export function HomeView({
       title: 'ที่กิน',
       count: PHRAE_PLACES.filter((p) => p.category === 'food').length,
       description: 'ขนมจีนน้ำเงี้ยวสูตรดั้งเดิม ข้าวซอยไก่ กาแฟดริปในโกดังไม้ และครัวริมแม่น้ำยม',
-      sampleImage: secondaryA.image || '',
-      sampleId: secondaryA.id,
     },
     {
       key: 'stay',
@@ -58,8 +52,6 @@ export function HomeView({
       title: 'ที่พัก',
       count: PHRAE_PLACES.filter((p) => p.category === 'stay').length,
       description: 'บูทีคเรือนไม้สักกลางเมืองเก่า วิลล่าสวนริมลำน้ำสูงเม่น และโฮมสเตย์เมืองลอง',
-      sampleImage: secondaryB.image || '',
-      sampleId: secondaryB.id,
     },
   ];
 
@@ -112,7 +104,7 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onSelectPlace(heroPlace.id)}
-              className="block w-full flex-1 overflow-hidden bg-[var(--color-paper-muted)] text-left cursor-pointer"
+              className="block w-full flex-1 min-h-0 overflow-hidden bg-[var(--color-paper-muted)] text-left cursor-pointer"
               aria-label={`ดูรายละเอียด ${heroPlace.title}`}
             >
               <MediaFrame
@@ -362,7 +354,7 @@ export function HomeView({
               <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)] sm:col-span-6">
                 {cat.description}
               </p>
-              <div className="flex items-center justify-end gap-2 text-sm font-medium text-[var(--color-indigo-phrae)] sm:col-span-2">
+              <div className="flex items-center justify-start sm:justify-end gap-2 text-sm font-medium text-[var(--color-indigo-phrae)] sm:col-span-2">
                 <span className="whitespace-nowrap">เปิดดูรายการ</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </div>

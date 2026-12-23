@@ -33,7 +33,7 @@
     background-color: var(--color-paper);
     color: var(--color-ink);
     margin: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   :focus-visible {
@@ -55,15 +55,10 @@
   text-wrap: balance;
 }
 
-.editorial-dropcap::first-letter {
-  font-family: var(--font-serif-editorial);
-  font-size: 3.35rem;
-  font-weight: 600;
-  float: left;
-  line-height: 0.92;
-  margin-right: 0.65rem;
-  margin-top: 0.12rem;
-  color: var(--color-indigo-phrae);
+.editorial-opening {
+  font-size: 1.075rem;
+  line-height: 1.85;
+  color: var(--color-ink);
 }
 
 .editorial-link {

@@ -1,12 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Bookmark, Check, Plus, Search, X } from 'lucide-react';
 import { DISTRICT_LIST, PHRAE_PLACES } from '../data/phraeData';
 import type { CategoryKey, DistrictKey } from '../types';
 import { MediaFrame } from './MediaFrame';
 
+export type SortKey = 'recommended' | 'rating' | 'price-asc';
+
 interface DirectoryViewProps {
   activeCategory: CategoryKey;
   onCategoryChange: (cat: CategoryKey) => void;
+  searchQuery: string;
+  onSearchQueryChange: (q: string) => void;
+  district: DistrictKey;
+  onDistrictChange: (d: DistrictKey) => void;
+  sortBy: SortKey;
+  onSortByChange: (s: SortKey) => void;
   savedIds: string[];
   customStopPlaceIds: string[];
   onToggleSave: (id: string) => void;
@@ -14,20 +22,21 @@ interface DirectoryViewProps {
   onSelectPlace: (id: string) => void;
 }
 
-type SortKey = 'recommended' | 'rating' | 'price-asc';
-
 export function DirectoryView({
   activeCategory,
   onCategoryChange,
+  searchQuery,
+  onSearchQueryChange,
+  district,
+  onDistrictChange,
+  sortBy,
+  onSortByChange,
   savedIds,
   customStopPlaceIds,
   onToggleSave,
   onToggleItinerary,
   onSelectPlace,
 }: DirectoryViewProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [district, setDistrict] = useState<DistrictKey>('all');
-  const [sortBy, setSortBy] = useState<SortKey>('recommended');
 
   const categoryTabs: { key: CategoryKey; label: string; count: number }[] = useMemo(
     () => [
@@ -74,9 +83,9 @@ export function DirectoryView({
 
   const resetFilters = () => {
     onCategoryChange('all');
-    setDistrict('all');
-    setSearchQuery('');
-    setSortBy('recommended');
+    onDistrictChange('all');
+    onSearchQueryChange('');
+    onSortByChange('recommended');
   };
 
   return (
@@ -128,7 +137,10 @@ export function DirectoryView({
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && searchQuery) onSearchQueryChange('');
+              }}
               placeholder="ค้นหาชื่อสถานที่..."
               aria-label="ค้นหาชื่อสถานที่"
               className="h-10 w-full border border-[var(--color-rule-strong)] bg-[var(--color-surface)] pl-9 pr-8 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:border-[var(--color-indigo-phrae)] focus:outline-none rounded-sm"
@@ -137,7 +149,7 @@ export function DirectoryView({
               <button
                 type="button"
                 aria-label="ล้างคำค้นหา"
-                onClick={() => setSearchQuery('')}
+                onClick={() => onSearchQueryChange('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
@@ -148,7 +160,7 @@ export function DirectoryView({
           <select
             aria-label="กรองตามอำเภอ"
             value={district}
-            onChange={(e) => setDistrict(e.target.value as DistrictKey)}
+            onChange={(e) => onDistrictChange(e.target.value as DistrictKey)}
             className="h-10 border border-[var(--color-rule-strong)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-ink)] focus:border-[var(--color-indigo-phrae)] focus:outline-none rounded-sm"
           >
             {DISTRICT_LIST.map((d) => (
@@ -161,7 +173,7 @@ export function DirectoryView({
           <select
             aria-label="เรียงลำดับ"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            onChange={(e) => onSortByChange(e.target.value as SortKey)}
             className="h-10 border border-[var(--color-rule-strong)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-ink)] focus:border-[var(--color-indigo-phrae)] focus:outline-none rounded-sm"
           >
             <option value="recommended">เรียงตามแนะนำ</option>

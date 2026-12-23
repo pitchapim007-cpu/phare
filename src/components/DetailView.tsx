@@ -13,6 +13,7 @@ interface DetailViewProps {
   onToggleItinerary: (id: string) => void;
   onSelectPlace: (id: string) => void;
   onOpenItinerary: () => void;
+  backLabel?: string;
 }
 
 export function DetailView({
@@ -24,16 +25,28 @@ export function DetailView({
   onToggleItinerary,
   onSelectPlace,
   onOpenItinerary,
+  backLabel = 'กลับไปยังรวมสถานที่',
 }: DetailViewProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [photoAvailable, setPhotoAvailable] = useState(Boolean(place.image));
+
+  useEffect(() => {
+    setLightboxOpen(false);
+    setPhotoAvailable(Boolean(place.image));
+  }, [place.id, place.image]);
 
   useEffect(() => {
     if (!lightboxOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightboxOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [lightboxOpen]);
 
   const nearbyPlaces = place.nearbyIds
@@ -62,7 +75,7 @@ export function DetailView({
           className="editorial-link inline-flex items-center gap-2 text-sm font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)] cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>กลับไปยังรวมสถานที่</span>
+          <span>{backLabel}</span>
         </button>
         <span className="text-xs text-[var(--color-ink-muted)] tabular-nums">
           Plate {place.plateNumber} · {place.categoryLabel}
@@ -96,11 +109,13 @@ export function DetailView({
       <figure className="mt-8 bg-[var(--color-paper-muted)] p-3 sm:p-5">
         <div className="relative group">
           <MediaFrame
+            key={place.id}
             place={place}
             aspectClass="aspect-[16/10] sm:aspect-[16/9]"
             priority
+            onImageStatusChange={setPhotoAvailable}
           />
-          {place.image && (
+          {place.image && photoAvailable && (
             <button
               type="button"
               onClick={() => setLightboxOpen(true)}
@@ -128,7 +143,7 @@ export function DetailView({
             {place.storyParagraphs.map((paragraph, idx) => (
               <p
                 key={idx}
-                className={idx === 0 ? 'editorial-dropcap text-[var(--color-ink)]' : ''}
+                className={idx === 0 ? 'editorial-opening' : ''}
               >
                 {paragraph}
               </p>

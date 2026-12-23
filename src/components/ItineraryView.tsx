@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  ArrowUpDown,
   Check,
   Copy,
   Plus,
@@ -25,8 +26,23 @@ interface ItineraryViewProps {
   onTabChange: (tab: ItineraryTab) => void;
   customStops: ItineraryStop[];
   onUpdateCustomStops: (stops: ItineraryStop[]) => void;
+  visitedMap: Record<string, boolean>;
+  onToggleVisited: (stopId: string) => void;
   onSelectPlace: (id: string) => void;
   onNotify: (msg: string) => void;
+}
+
+function getNextStopTime(stops: ItineraryStop[]): string {
+  const lastTime = stops[stops.length - 1]?.time;
+  if (!lastTime || !/^\d{2}:\d{2}$/.test(lastTime)) return '09:00';
+  const [hStr, mStr] = lastTime.split(':');
+  const h = Number.parseInt(hStr, 10);
+  const m = Number.parseInt(mStr, 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return '09:00';
+  const totalMinutes = Math.min(22 * 60, h * 60 + m + 90);
+  const nextH = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+  const nextM = String(totalMinutes % 60).padStart(2, '0');
+  return `${nextH}:${nextM}`;
 }
 
 export function ItineraryView({
@@ -34,10 +50,11 @@ export function ItineraryView({
   onTabChange,
   customStops,
   onUpdateCustomStops,
+  visitedMap,
+  onToggleVisited,
   onSelectPlace,
   onNotify,
 }: ItineraryViewProps) {
-  const [visitedMap, setVisitedMap] = useState<Record<string, boolean>>({});
   const [addPlaceId, setAddPlaceId] = useState<string>('');
 
   const currentStops: ItineraryStop[] = useMemo(() => {
@@ -84,7 +101,7 @@ export function ItineraryView({
   }, [customStops]);
 
   const handleToggleVisited = (stopId: string) => {
-    setVisitedMap((prev) => ({ ...prev, [stopId]: !prev[stopId] }));
+    onToggleVisited(stopId);
   };
 
   const handleMoveStop = (index: number, direction: -1 | 1) => {
@@ -96,6 +113,12 @@ export function ItineraryView({
     onUpdateCustomStops(next);
   };
 
+  const handleSortByTime = () => {
+    const next = [...customStops].sort((a, b) => a.time.localeCompare(b.time));
+    onUpdateCustomStops(next);
+    onNotify('เรียงจุดแวะตามเวลาแล้ว');
+  };
+
   const handleRemoveStop = (stopId: string) => {
     onUpdateCustomStops(customStops.filter((s) => s.id !== stopId));
     onNotify('นำจุดแวะออกจากแผนของคุณแล้ว');
@@ -103,7 +126,13 @@ export function ItineraryView({
 
   const handleTimeChange = (stopId: string, time: string) => {
     onUpdateCustomStops(
-      customStops.map((s) => (s.id === stopId ? { ...s, time } : s))
+      customStops.map((s) => (s.id === stopId ? { ...s, time: time || '09:00' } : s))
+    );
+  };
+
+  const handleCustomNoteChange = (stopId: string, customNote: string) => {
+    onUpdateCustomStops(
+      customStops.map((s) => (s.id === stopId ? { ...s, customNote } : s))
     );
   };
 
@@ -111,13 +140,10 @@ export function ItineraryView({
     if (!addPlaceId) return;
     const place = getPlaceById(addPlaceId);
     if (!place) return;
-    const lastTime = customStops[customStops.length - 1]?.time || '09:00';
-    const [hStr, mStr] = lastTime.split(':');
-    const nextHour = Math.min(20, (Number(hStr) || 9) + 2);
-    const nextTime = `${String(nextHour).padStart(2, '0')}:${mStr || '00'}`;
+    const nextTime = getNextStopTime(customStops);
 
     const newStop: ItineraryStop = {
-      id: `custom-${Date.now()}`,
+      id: `custom-${place.id}-${Date.now()}`,
       placeId: place.id,
       time: nextTime,
       travelNote: `แนะนำช่วง ${place.bestTime} · ใช้เวลาประมาณ ${place.durationMinutes} นาที`,
@@ -145,14 +171,39 @@ export function ItineraryView({
       `แผนเที่ยว 1 วัน จังหวัดแพร่ — ${currentMeta.title}`,
       ...currentStops.map((stop, idx) => {
         const p = getPlaceById(stop.placeId);
-        return p ? `${idx + 1}. ${stop.time} น. — ${p.title} (${p.categoryLabel}, อ.${p.district})` : '';
+        if (!p) return '';
+        const noteSuffix = stop.customNote?.trim() ? ` | บันทึก: ${stop.customNote.trim()}` : '';
+        return `${idx + 1}. ${stop.time} น. — ${p.title} (${p.categoryLabel}, อ.${p.district})${noteSuffix}`;
       }),
       `งบกิจกรรมและอาหารโดยประมาณ: ${stats.costLabel} / คน`,
     ].filter(Boolean);
+    const text = lines.join('\n');
 
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      onNotify('คัดลอกสรุปแผนเที่ยวไปยังคลิปบอร์ดแล้ว');
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        onNotify('คัดลอกสรุปแผนเที่ยวไปยังคลิปบอร์ดแล้ว');
+        return;
+      }
+    } catch {
+      // Fallback below for restricted iframe contexts
+    }
+
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (ok) {
+        onNotify('คัดลอกสรุปแผนเที่ยวไปยังคลิปบอร์ดแล้ว');
+      } else {
+        onNotify('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลองอีกครั้ง');
+      }
     } catch {
       onNotify('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลองอีกครั้ง');
     }
@@ -233,7 +284,7 @@ export function ItineraryView({
           </button>
         </div>
 
-        {activeTab !== 'custom' && (
+        {activeTab !== 'custom' ? (
           <button
             type="button"
             onClick={() => handleCopyFromCurated(activeTab)}
@@ -242,6 +293,17 @@ export function ItineraryView({
             <RotateCcw className="h-3.5 w-3.5" />
             <span>คัดลอกเส้นทางนี้ไปปรับแต่ง</span>
           </button>
+        ) : (
+          customStops.length > 1 && (
+            <button
+              type="button"
+              onClick={handleSortByTime}
+              className="editorial-link inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-indigo-phrae)] self-start cursor-pointer sm:self-auto"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span>เรียงลำดับตามเวลา</span>
+            </button>
+          )
         )}
       </div>
 
@@ -392,7 +454,7 @@ export function ItineraryView({
                   onClick={() => onSelectPlace(place.id)}
                   className="group md:col-span-3 block w-full text-left cursor-pointer"
                 >
-                  <MediaFrame place={place} aspectClass="aspect-[4/3]" />
+                  <MediaFrame place={place} aspectClass="aspect-[4/3]" compact />
                 </button>
 
                 {/* Copy & Controls */}
@@ -427,6 +489,19 @@ export function ItineraryView({
                     <p className="mt-2 max-w-[60ch] text-sm leading-[1.75] text-[var(--color-ink-secondary)]">
                       {stop.travelNote}
                     </p>
+
+                    {activeTab === 'custom' && (
+                      <div className="mt-3 max-w-[46ch]">
+                        <input
+                          type="text"
+                          value={stop.customNote || ''}
+                          onChange={(e) => handleCustomNoteChange(stop.id, e.target.value)}
+                          placeholder="เพิ่มบันทึกส่วนตัว (เช่น ร้านที่อยากแวะ, คนนัดเจอ)..."
+                          aria-label={`บันทึกส่วนตัวสำหรับ ${place.title}`}
+                          className="w-full border border-[var(--color-rule)] bg-[var(--color-surface)] px-3 py-1.5 text-xs text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:border-[var(--color-indigo-phrae)] focus:outline-none rounded-sm"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-4">

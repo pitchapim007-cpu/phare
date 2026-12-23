@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Place, PlateMotif } from '../types';
 
 interface MediaFrameProps {
@@ -7,21 +7,26 @@ interface MediaFrameProps {
   className?: string;
   showPlateLabel?: boolean;
   priority?: boolean;
+  compact?: boolean;
+  onImageStatusChange?: (loaded: boolean) => void;
 }
 
 function ArchivalMotifSvg({
   motif,
   fg,
   accent,
+  compact,
 }: {
   motif: PlateMotif;
   fg: string;
   accent: string;
+  compact: boolean;
 }) {
+  const sizeClass = compact ? 'w-20 h-14' : 'w-36 h-24 sm:w-44 sm:h-28';
   switch (motif) {
     case 'temple':
       return (
-        <svg viewBox="0 0 240 160" className="w-40 h-28" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 240 160" className={sizeClass} fill="none" aria-hidden="true">
           <path d="M120 18 L120 34" stroke={accent} strokeWidth="1.5" />
           <path d="M108 42 L120 26 L132 42" stroke={fg} strokeWidth="1.4" />
           <path d="M96 62 L120 36 L144 62" stroke={fg} strokeWidth="1.4" />
@@ -35,7 +40,7 @@ function ArchivalMotifSvg({
       );
     case 'teak':
       return (
-        <svg viewBox="0 0 240 160" className="w-44 h-28" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 240 160" className={sizeClass} fill="none" aria-hidden="true">
           <path d="M40 126 L200 126" stroke={fg} strokeWidth="1.3" />
           <path d="M56 126 L56 64 L120 32 L184 64 L184 126" stroke={fg} strokeWidth="1.4" />
           <path d="M46 68 L120 26 L194 68" stroke={accent} strokeWidth="1.2" />
@@ -48,7 +53,7 @@ function ArchivalMotifSvg({
       );
     case 'river':
       return (
-        <svg viewBox="0 0 240 160" className="w-44 h-28" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 240 160" className={sizeClass} fill="none" aria-hidden="true">
           <path d="M24 62 Q72 34 120 56 T216 48" stroke={fg} strokeWidth="1.3" />
           <path d="M24 84 Q76 62 128 80 T216 74" stroke={accent} strokeWidth="1.1" opacity="0.8" />
           <path d="M24 106 Q72 90 120 108 T216 98" stroke={fg} strokeWidth="1.2" opacity="0.65" />
@@ -58,7 +63,7 @@ function ArchivalMotifSvg({
       );
     case 'coffee':
       return (
-        <svg viewBox="0 0 240 160" className="w-40 h-28" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 240 160" className={sizeClass} fill="none" aria-hidden="true">
           <ellipse cx="116" cy="116" rx="44" ry="8" stroke={accent} strokeWidth="1.2" />
           <path d="M84 64 L148 64 L140 108 Q116 118 92 108 Z" stroke={fg} strokeWidth="1.4" />
           <path d="M148 72 C164 72 164 96 144 96" stroke={fg} strokeWidth="1.3" />
@@ -69,7 +74,7 @@ function ArchivalMotifSvg({
       );
     case 'noodle':
       return (
-        <svg viewBox="0 0 240 160" className="w-40 h-28" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 240 160" className={sizeClass} fill="none" aria-hidden="true">
           <path d="M68 82 C68 118 172 118 172 82 Z" stroke={fg} strokeWidth="1.4" />
           <path d="M62 82 L178 82" stroke={fg} strokeWidth="1.2" />
           <path d="M98 114 L94 126 L146 126 L142 114" stroke={accent} strokeWidth="1.2" />
@@ -80,7 +85,7 @@ function ArchivalMotifSvg({
       );
     case 'textile':
       return (
-        <svg viewBox="0 0 240 160" className="w-44 h-28" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 240 160" className={sizeClass} fill="none" aria-hidden="true">
           <line x1="36" y1="36" x2="204" y2="36" stroke={accent} strokeWidth="1.5" />
           <rect x="52" y="36" width="32" height="86" stroke={fg} strokeWidth="1.3" />
           <rect x="96" y="36" width="38" height="96" stroke={fg} strokeWidth="1.4" />
@@ -99,8 +104,18 @@ export function MediaFrame({
   className = '',
   showPlateLabel = true,
   priority = false,
+  compact = false,
+  onImageStatusChange,
 }: MediaFrameProps) {
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+    if (!place.image) {
+      onImageStatusChange?.(false);
+    }
+  }, [place.id, place.image, onImageStatusChange]);
+
   const showPhoto = Boolean(place.image) && !imgError;
 
   return (
@@ -113,31 +128,44 @@ export function MediaFrame({
           alt={place.imageCaption || place.title}
           referrerPolicy="no-referrer"
           loading={priority ? 'eager' : 'lazy'}
-          onError={() => setImgError(true)}
+          onLoad={() => onImageStatusChange?.(true)}
+          onError={() => {
+            setImgError(true);
+            onImageStatusChange?.(false);
+          }}
           className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.025]"
         />
       ) : (
         <div
-          className="flex h-full w-full flex-col items-center justify-between p-6 border border-[var(--color-rule)]"
+          className={`flex h-full w-full flex-col items-center justify-between border border-[var(--color-rule)] ${
+            compact ? 'p-3 sm:p-4' : 'p-4 sm:p-6'
+          }`}
           style={{ backgroundColor: place.platePalette.bg, color: place.platePalette.fg }}
         >
-          <div className="flex w-full items-center justify-between text-xs tracking-wide opacity-75">
-            <span className="font-numeral text-sm">Plate {place.plateNumber}</span>
-            <span>{place.district}</span>
+          <div className="flex w-full items-center justify-between gap-2 text-[11px] sm:text-xs tracking-wide opacity-75">
+            <span className="font-numeral text-xs sm:text-sm shrink-0">
+              Plate {place.plateNumber}
+            </span>
+            <span className="truncate">{place.district}</span>
           </div>
-          <div className="flex flex-col items-center justify-center gap-3 my-auto">
+          <div className={`flex flex-col items-center justify-center my-auto min-h-0 ${compact ? 'gap-1.5' : 'gap-2.5 sm:gap-3'}`}>
             <ArchivalMotifSvg
               motif={place.plateMotif}
               fg={place.platePalette.fg}
               accent={place.platePalette.accent}
+              compact={compact}
             />
-            <span className="font-serif-editorial text-lg font-medium text-center leading-snug max-w-[16rem]">
+            <span
+              className={`font-serif-editorial font-medium text-center leading-snug line-clamp-2 ${
+                compact ? 'text-sm max-w-[12rem]' : 'text-base sm:text-lg max-w-[16rem]'
+              }`}
+            >
               {place.title}
             </span>
           </div>
-          <div className="flex w-full items-center justify-between border-t border-current/15 pt-2.5 text-[11px] opacity-70">
-            <span>{place.categoryLabel}</span>
-            <span>{place.englishSubtitle}</span>
+          <div className="flex w-full items-center justify-between gap-2 border-t border-current/15 pt-2 text-[10px] sm:text-[11px] opacity-70">
+            <span className="shrink-0">{place.categoryLabel}</span>
+            <span className="truncate">{place.englishSubtitle}</span>
           </div>
         </div>
       )}
